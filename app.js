@@ -11,6 +11,9 @@ document.addEventListener('DOMContentLoaded', () => {
     defaultRaceDate.setMonth(defaultRaceDate.getMonth() + 3);
     document.getElementById('raceDate').value = defaultRaceDate.toISOString().split('T')[0];
 
+    // Load saved data if available
+    loadSavedData();
+
     setupForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const formData = new FormData(setupForm);
@@ -27,13 +30,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const inputs = {
             availability: availability,
-            raceDate: new Date(formData.get('raceDate')),
+            raceDateStr: formData.get('raceDate'),
             raceDistance: parseFloat(formData.get('raceDistance')),
             raceElevation: parseInt(formData.get('raceElevation')),
             raceType: formData.get('raceType')
         };
 
         const plan = generatePlan(inputs);
+        saveData(inputs, plan);
         displayPlan(plan);
 
         setupSection.classList.add('hidden');
@@ -48,11 +52,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     function generatePlan(inputs) {
-        const weeksToRace = Math.ceil((inputs.raceDate - today) / (7 * 24 * 60 * 60 * 1000));
+        const raceDate = new Date(inputs.raceDateStr);
+        const weeksToRace = Math.ceil((raceDate - today) / (7 * 24 * 60 * 60 * 1000));
         if (weeksToRace <= 0) return [];
 
         const plan = [];
         let volumeMultiplier = 1.0;
+
+        // Plan starts next Monday
+        const startDate = getNextMonday(today);
 
         for (let w = 1; w <= weeksToRace; w++) {
             const isRecoveryWeek = w % 4 === 0;
@@ -65,8 +73,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const sessions = distributeSessionsWithAvailability(inputs, currentMultiplier);
             const totalVolume = sessions.reduce((acc, s) => acc + s.duration, 0);
 
+            const weekStart = new Date(startDate);
+            weekStart.setDate(weekStart.getDate() + (w - 1) * 7);
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekEnd.getDate() + 6);
+
             plan.push({
                 week: w,
+                dateRange: formatDateRange(weekStart, weekEnd),
                 volume: Math.round(totalVolume),
                 isRecovery: isRecoveryWeek,
                 sessions: sessions
@@ -80,6 +94,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         return plan;
+    }
+
+    function getNextMonday(date) {
+        const result = new Date(date);
+        const day = result.getDay();
+        const diff = result.getDate() + (day === 0 ? 1 : 8 - day);
+        result.setDate(diff);
+        return result;
+    }
+
+    function formatDateRange(start, end) {
+        const options = { month: 'short', day: 'numeric' };
+        return `${start.toLocaleDateString('en-US', options)} - ${end.toLocaleDateString('en-US', options)}`;
     }
 
     function distributeSessionsWithAvailability(inputs, multiplier) {
@@ -138,7 +165,10 @@ document.addEventListener('DOMContentLoaded', () => {
             
             weekCard.innerHTML = `
                 <div class="week-header">
-                    <h3>Week ${week.week} ${week.isRecovery ? '(Recovery)' : ''}</h3>
+                    <div class="week-title-area">
+                        <h3>${week.dateRange}</h3>
+                        ${week.isRecovery ? '<span class="recovery-tag">Recovery Week</span>' : ''}
+                    </div>
                     <span class="total-vol">${week.volume} min</span>
                 </div>
                 <div class="session-list">
@@ -157,5 +187,39 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             planContent.appendChild(weekCard);
         });
+    }
+
+    function saveData(inputs, plan) {
+        localStorage.setItem('runningPlanInputs', JSON.stringify(inputs));
+        localStorage.setItem('runningPlanData', JSON.stringify(plan));
+    }
+
+    function loadSavedData() {
+        const savedInputs = localStorage.getItem('runningPlanInputs');
+        const savedPlan = localStorage.getItem('runningPlanData');
+
+        if (savedInputs) {
+            const inputs = JSON.parse(savedInputs);
+            
+            // Populate form
+            document.getElementById('raceDate').value = inputs.raceDateStr;
+            document.getElementById('raceDistance').value = inputs.raceDistance;
+            document.getElementById('raceElevation').value = inputs.raceElevation;
+            document.getElementById('raceType').value = inputs.raceType;
+
+            inputs.availability.forEach(d => {
+                const dayLower = d.day.toLowerCase();
+                const durInput = document.querySelector(`input[name="${dayLower}-dur"]`);
+                const typeSelect = document.querySelector(`select[name="${dayLower}-type"]`);
+                if (durInput) durInput.value = d.dur;
+                if (typeSelect) typeSelect.value = d.type;
+            });
+
+            if (savedPlan) {
+                displayPlan(JSON.parse(savedPlan));
+                setupSection.classList.add('hidden');
+                planSection.classList.remove('hidden');
+            }
+        }
     }
 });

@@ -307,6 +307,23 @@ input:focus, select:focus {
     padding-bottom: 0.8rem;
 }
 
+.week-title-area {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.recovery-tag {
+    font-size: 0.75rem;
+    background: var(--ocean-blue);
+    color: white;
+    padding: 2px 8px;
+    border-radius: 4px;
+    width: fit-content;
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
 .week-header h3 {
     font-size: 1.1rem;
     color: var(--accent);
