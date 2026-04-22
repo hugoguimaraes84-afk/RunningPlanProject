@@ -124,17 +124,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const startDate = getNextMonday(today);
 
         for (let w = 1; w <= weeksToRace; w++) {
-            const isRecoveryWeek = w % 4 === 0;
-            let currentMultiplier = volumeMultiplier;
-            if (isRecoveryWeek) currentMultiplier *= 0.8;
-
-            const sessions = distributeSessionsWithAvailability(inputs, currentMultiplier);
-            const totalVolume = sessions.reduce((acc, s) => acc + s.duration, 0);
-
             const weekStart = new Date(startDate);
             weekStart.setDate(weekStart.getDate() + (w - 1) * 7);
             const weekEnd = new Date(weekStart);
             weekEnd.setDate(weekEnd.getDate() + 6);
+
+            const isRecoveryWeek = w % 4 === 0;
+            let currentMultiplier = volumeMultiplier;
+            if (isRecoveryWeek) currentMultiplier *= 0.8;
+
+            const sessions = distributeSessionsWithAvailability(inputs, currentMultiplier, weekStart);
+            if (sessions.length === 0 && w === weeksToRace) continue; // Skip empty last week
+
+            const totalVolume = sessions.reduce((acc, s) => acc + s.duration, 0);
 
             plan.push({
                 week: w,
@@ -153,21 +155,35 @@ document.addEventListener('DOMContentLoaded', () => {
         return plan;
     }
 
-    function distributeSessionsWithAvailability(inputs, multiplier) {
+    function distributeSessionsWithAvailability(inputs, multiplier, weekStart) {
         const activeDays = inputs.availability.filter(d => d.dur > 0);
         if (activeDays.length === 0) return [];
 
         const longRunDay = activeDays.reduce((prev, current) => (prev.dur > current.dur) ? prev : current);
         const isStageRace = inputs.race.format === 'stages';
+        const raceDate = new Date(inputs.race.dateStr);
+        
+        const dayMap = { 'Mon': 1, 'Tue': 2, 'Wed': 3, 'Thu': 4, 'Fri': 5, 'Sat': 6, 'Sun': 0 };
 
         return inputs.availability
-            .filter(d => d.dur > 0)
+            .filter(d => {
+                if (d.dur <= 0) return false;
+                
+                // Verify if this specific day in this week is before the race
+                const sessionDate = new Date(weekStart);
+                const targetDay = dayMap[d.day];
+                const currentWeekStartDay = 1; // Monday
+                let diff = targetDay - currentWeekStartDay;
+                if (diff < 0) diff += 7;
+                sessionDate.setDate(weekStart.getDate() + diff);
+                
+                return sessionDate < raceDate;
+            })
             .map(d => {
                 let type = 'Easy Run';
                 let icon = '🌿';
                 let rawDuration = d.dur * multiplier;
                 
-                // Enforce availability for "Fixed" days
                 if (d.flex === 'fixed') {
                     rawDuration = Math.min(rawDuration, d.dur);
                 }
@@ -191,11 +207,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     icon = '🏃';
                 }
 
-                // Elevation suggestion for Trail runs
                 let elevationGoal = null;
                 if (d.type === 'trail' && inputs.race.distance > 0) {
                     const avgElevPerKm = inputs.race.elevation / inputs.race.distance;
-                    const estimatedDist = duration / 6; // pace guess
+                    const estimatedDist = duration / 6; 
                     elevationGoal = Math.round((estimatedDist * avgElevPerKm) / 10) * 10;
                 }
 
