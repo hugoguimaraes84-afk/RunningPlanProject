@@ -34,37 +34,48 @@
                 <form id="setup-form">
                     <div class="target-race-section">
                         <h3>1. Target Race</h3>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label for="raceDate">Race Date</label>
-                                <input type="date" id="raceDate" name="raceDate" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="raceFormat">Format</label>
+                        <div id="race-inputs-container" class="form-grid">
+                            <div class="form-group full-width">
+                                <label for="raceFormat">Race Format</label>
                                 <select id="raceFormat" name="raceFormat">
                                     <option value="single">Single Day</option>
                                     <option value="stages">Stages</option>
                                 </select>
                             </div>
-                            <div id="stages-count-group" class="form-group hidden">
-                                <label for="raceStages">Number of Stages</label>
-                                <input type="number" id="raceStages" name="raceStages" min="2" value="3">
+
+                            <!-- Single Day Fields -->
+                            <div id="single-day-fields" class="contents-group">
+                                <div class="form-group">
+                                    <label for="raceDate">Race Date</label>
+                                    <input type="date" id="raceDate" name="raceDate">
+                                </div>
+                                <div class="form-group">
+                                    <label for="raceDistance">Distance (km)</label>
+                                    <input type="number" id="raceDistance" name="raceDistance" min="1" step="0.1" value="10">
+                                </div>
+                                <div class="form-group">
+                                    <label for="raceElevation">Elevation (m)</label>
+                                    <input type="number" id="raceElevation" name="raceElevation" min="0" value="500">
+                                </div>
+                                <div class="form-group">
+                                    <label for="raceType">Type</label>
+                                    <select id="raceType" name="raceType">
+                                        <option value="trail">Trail</option>
+                                        <option value="road">Road</option>
+                                        <option value="ocr">OCR</option>
+                                    </select>
+                                </div>
                             </div>
-                            <div class="form-group">
-                                <label for="raceDistance">Total Distance (km)</label>
-                                <input type="number" id="raceDistance" name="raceDistance" min="1" step="0.1" value="10" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="raceElevation">Total Elevation (m)</label>
-                                <input type="number" id="raceElevation" name="raceElevation" min="0" value="500" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="raceType">Race Type</label>
-                                <select id="raceType" name="raceType">
-                                    <option value="trail">Trail Running</option>
-                                    <option value="road">Road Race</option>
-                                    <option value="ocr">OCR / Adventure</option>
-                                </select>
+
+                            <!-- Stages Fields -->
+                            <div id="stages-fields" class="contents-group hidden">
+                                <div class="form-group full-width">
+                                    <label for="raceStages">Number of Stages</label>
+                                    <input type="number" id="raceStages" name="raceStages" min="2" max="10" value="3">
+                                </div>
+                                <div id="stages-list" class="stages-list full-width">
+                                    <!-- Stage rows will be injected here -->
+                                </div>
                             </div>
                         </div>
                     </div>

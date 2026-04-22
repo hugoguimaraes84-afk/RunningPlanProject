@@ -204,6 +204,39 @@ h1, h2, .btn-primary {
     padding: 0.4rem;
 }
 
+.form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.contents-group {
+    display: contents;
+}
+
+.stages-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.stage-row {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    padding: 1rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 1rem;
+    align-items: center;
+}
+
+.stage-row h4 {
+    grid-column: 1 / -1;
+    font-size: 0.9rem;
+    color: var(--accent);
+    margin-bottom: -0.5rem;
+}
+
 .hidden {
     display: none;
 }
