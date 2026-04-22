@@ -124,7 +124,14 @@ document.addEventListener('DOMContentLoaded', () => {
             .map(d => {
                 let type = 'Easy Run';
                 let icon = '🌿';
-                let duration = d.dur * multiplier;
+                let rawDuration = d.dur * multiplier;
+                
+                // Enforce availability for "Fixed" days
+                if (d.flex === 'fixed') {
+                    rawDuration = Math.min(rawDuration, d.dur);
+                }
+                
+                let duration = Math.round(rawDuration / 10) * 10;
                 let isCapped = false;
 
                 if (d === longRunDay) {
@@ -133,8 +140,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     const paceGuess = 6; 
                     const raceDistanceInMinutes = inputs.race.distance * paceGuess;
                     const maxLongRun = inputs.race.type === 'road' ? raceDistanceInMinutes * 0.8 : raceDistanceInMinutes * 0.7;
+                    
                     if (duration > maxLongRun) {
-                        duration = maxLongRun;
+                        duration = Math.round(maxLongRun / 10) * 10;
                         isCapped = true;
                     }
                 } else if (activeDays.length >= 3 && d === activeDays[Math.floor(activeDays.length / 2)] && d !== longRunDay) {
@@ -142,13 +150,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     icon = '🏃';
                 }
 
+                // Elevation suggestion for Trail runs
+                let elevationGoal = null;
+                if (d.type === 'trail' && inputs.race.distance > 0) {
+                    const avgElevPerKm = inputs.race.elevation / inputs.race.distance;
+                    const estimatedDist = duration / 6; // pace guess
+                    elevationGoal = Math.round((estimatedDist * avgElevPerKm) / 10) * 10;
+                }
+
                 return {
                     day: d.day,
                     type: type,
-                    duration: Math.round(duration),
+                    duration: duration,
                     icon: icon,
                     terrain: d.type,
                     isCapped: isCapped,
+                    elevationGoal: elevationGoal,
                     hydration: getHydrationRule(duration)
                 };
             });
@@ -196,7 +213,9 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <span>${session.duration} min ${session.isCapped ? '<span class="cap-badge">Max</span>' : ''}</span>
                             </div>
                             <div class="session-meta">
-                                ${session.terrain.charAt(0).toUpperCase() + session.terrain.slice(1)} • ${session.hydration}
+                                ${session.terrain.charAt(0).toUpperCase() + session.terrain.slice(1)} • 
+                                ${session.elevationGoal ? `<span class="elev-goal">⛰️ ${session.elevationGoal}m gain</span> • ` : ''}
+                                ${session.hydration}
                             </div>
                         </div>
                     `).join('')}
@@ -254,8 +273,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     const dayLower = d.day.toLowerCase();
                     const durInput = document.querySelector(`input[name="${dayLower}-dur"]`);
                     const typeSelect = document.querySelector(`select[name="${dayLower}-type"]`);
+                    const flexSelect = document.querySelector(`select[name="${dayLower}-flex"]`);
                     if (durInput) durInput.value = d.dur;
                     if (typeSelect) typeSelect.value = d.type;
+                    if (flexSelect) flexSelect.value = d.flex || 'fixed';
                 });
 
                 if (savedPlan) {
@@ -306,13 +327,13 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const formData = new FormData(setupForm);
                 const availability = [
-                    { day: 'Mon', dur: parseInt(formData.get('mon-dur')) || 0, type: formData.get('mon-type') },
-                    { day: 'Tue', dur: parseInt(formData.get('tue-dur')) || 0, type: formData.get('tue-type') },
-                    { day: 'Wed', dur: parseInt(formData.get('wed-dur')) || 0, type: formData.get('wed-type') },
-                    { day: 'Thu', dur: parseInt(formData.get('thu-dur')) || 0, type: formData.get('thu-type') },
-                    { day: 'Fri', dur: parseInt(formData.get('fri-dur')) || 0, type: formData.get('fri-type') },
-                    { day: 'Sat', dur: parseInt(formData.get('sat-dur')) || 0, type: formData.get('sat-type') },
-                    { day: 'Sun', dur: parseInt(formData.get('sun-dur')) || 0, type: formData.get('sun-type') }
+                    { day: 'Mon', dur: parseInt(formData.get('mon-dur')) || 0, type: formData.get('mon-type'), flex: formData.get('mon-flex') },
+                    { day: 'Tue', dur: parseInt(formData.get('tue-dur')) || 0, type: formData.get('tue-type'), flex: formData.get('tue-flex') },
+                    { day: 'Wed', dur: parseInt(formData.get('wed-dur')) || 0, type: formData.get('wed-type'), flex: formData.get('wed-flex') },
+                    { day: 'Thu', dur: parseInt(formData.get('thu-dur')) || 0, type: formData.get('thu-type'), flex: formData.get('thu-flex') },
+                    { day: 'Fri', dur: parseInt(formData.get('fri-dur')) || 0, type: formData.get('fri-type'), flex: formData.get('fri-flex') },
+                    { day: 'Sat', dur: parseInt(formData.get('sat-dur')) || 0, type: formData.get('sat-type'), flex: formData.get('sat-flex') },
+                    { day: 'Sun', dur: parseInt(formData.get('sun-dur')) || 0, type: formData.get('sun-type'), flex: formData.get('sun-flex') }
                 ];
 
                 let raceData = {};

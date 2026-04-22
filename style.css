@@ -305,6 +305,31 @@ label {
     color: var(--text-muted);
 }
 
+.day-col input,
+.day-col select,
+.flex-select {
+    width: 100%;
+    padding: 0.6rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    border-radius: 6px;
+    color: white;
+    font-size: 0.85rem;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+.flex-select {
+    background: rgba(0, 0, 0, 0.2);
+    border-color: rgba(255, 255, 255, 0.1);
+    margin-top: 0.5rem;
+}
+
+.elev-goal {
+    color: var(--accent);
+    font-weight: 500;
+}
+
 input, select {
     padding: 0.8rem;
     background: rgba(0, 0, 0, 0.3);
