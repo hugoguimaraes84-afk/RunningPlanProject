@@ -1,12 +1,12 @@
 document.addEventListener('DOMContentLoaded', () => {
     const setupForm = document.getElementById('setup-form');
-    const setupView = document.getElementById('setup-view');
-    const planView = document.getElementById('plan-view');
+    const setupSection = document.getElementById('setup-section');
+    const planSection = document.getElementById('plan-section');
     const planContent = document.getElementById('plan-content');
     const backBtn = document.getElementById('back-btn');
 
     // Default race date to 3 months from now
-    const today = new Date('2026-04-22'); // Hardcoded based on current context
+    const today = new Date('2026-04-22');
     const defaultRaceDate = new Date(today);
     defaultRaceDate.setMonth(defaultRaceDate.getMonth() + 3);
     document.getElementById('raceDate').value = defaultRaceDate.toISOString().split('T')[0];
@@ -19,24 +19,26 @@ document.addEventListener('DOMContentLoaded', () => {
             avgDuration: parseInt(formData.get('avgDuration')),
             raceDate: new Date(formData.get('raceDate')),
             raceDistance: parseFloat(formData.get('raceDistance')),
+            raceElevation: parseInt(formData.get('raceElevation')),
             raceType: formData.get('raceType')
         };
 
         const plan = generatePlan(inputs);
         displayPlan(plan);
 
-        setupView.classList.add('hidden');
-        planView.classList.remove('hidden');
+        setupSection.classList.add('hidden');
+        planSection.classList.remove('hidden');
+        planSection.scrollIntoView({ behavior: 'smooth' });
     });
 
     backBtn.addEventListener('click', () => {
-        planView.classList.add('hidden');
-        setupView.classList.remove('hidden');
+        planSection.classList.add('hidden');
+        setupSection.classList.remove('hidden');
+        setupSection.scrollIntoView({ behavior: 'smooth' });
     });
 
     function generatePlan(inputs) {
         const weeksToRace = Math.ceil((inputs.raceDate - today) / (7 * 24 * 60 * 60 * 1000));
-        
         if (weeksToRace <= 0) return [];
 
         let currentWeeklyVolume = inputs.daysPerWeek * inputs.avgDuration;
@@ -49,7 +51,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isRecoveryWeek) {
                 weekVolume = currentWeeklyVolume * 0.8;
             } else if (w > 1) {
-                // Increase volume by 10% on non-recovery weeks (except first week)
                 currentWeeklyVolume *= 1.1;
                 weekVolume = currentWeeklyVolume;
             }
@@ -70,11 +71,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const sessions = [];
         let remainingVolume = weekVolume;
 
-        // 1 Long Run: 30-40% of weekly volume
+        // 1 Long Run: 30-40% of volume
         let longRunDuration = weekVolume * 0.35;
         
         // Max long run caps
-        const paceGuess = 6; // min/km (arbitrary average)
+        const paceGuess = 6; 
         const raceDistanceInMinutes = inputs.raceDistance * paceGuess;
         let maxLongRun;
         if (inputs.raceType === 'road') {
@@ -83,39 +84,37 @@ document.addEventListener('DOMContentLoaded', () => {
             maxLongRun = raceDistanceInMinutes * 0.7;
         }
 
-        if (longRunDuration > maxLongRun) {
-            longRunDuration = maxLongRun;
-        }
+        if (longRunDuration > maxLongRun) longRunDuration = maxLongRun;
 
         sessions.push({
             type: 'Long Run',
             duration: Math.round(longRunDuration),
+            icon: '🏔️',
             hydration: getHydrationRule(longRunDuration)
         });
         remainingVolume -= longRunDuration;
 
-        // Determine number of remaining sessions
         let otherDays = inputs.daysPerWeek - 1;
         
-        // Optional: 1 light workout if days >= 3
         if (inputs.daysPerWeek >= 3) {
             const workoutDuration = remainingVolume / otherDays;
             sessions.push({
                 type: 'Light Workout',
                 duration: Math.round(workoutDuration),
+                icon: '🏃',
                 hydration: getHydrationRule(workoutDuration)
             });
             remainingVolume -= workoutDuration;
             otherDays--;
         }
 
-        // Remaining sessions are easy runs
         if (otherDays > 0) {
             const easyRunDuration = remainingVolume / otherDays;
             for (let i = 0; i < otherDays; i++) {
                 sessions.push({
                     type: 'Easy Run',
                     duration: Math.round(easyRunDuration),
+                    icon: '🌿',
                     hydration: getHydrationRule(easyRunDuration)
                 });
             }
@@ -126,8 +125,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getHydrationRule(duration) {
         if (duration < 60) return 'No hydration needed';
-        if (duration <= 90) return 'Drink water';
-        return 'Drink water + electrolytes';
+        if (duration <= 90) return 'Water only';
+        return 'Water + Electrolytes';
     }
 
     function displayPlan(plan) {
@@ -137,29 +136,25 @@ document.addEventListener('DOMContentLoaded', () => {
             const weekCard = document.createElement('div');
             weekCard.className = `week-card ${week.isRecovery ? 'recovery-week' : ''}`;
             
-            const title = document.createElement('div');
-            title.className = 'week-title';
-            title.innerHTML = `
-                <span>Week ${week.week} ${week.isRecovery ? '(Recovery)' : ''}</span>
-                <span>${week.volume} min total</span>
+            weekCard.innerHTML = `
+                <div class="week-header">
+                    <h3>Week ${week.week} ${week.isRecovery ? '(Recovery)' : ''}</h3>
+                    <span class="total-vol">${week.volume} min</span>
+                </div>
+                <div class="session-list">
+                    ${week.sessions.map(session => `
+                        <div class="session-item">
+                            <div class="session-main">
+                                <span>${session.icon} ${session.type}</span>
+                                <span>${session.duration} min</span>
+                            </div>
+                            <div class="session-meta">
+                                ${session.hydration}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
             `;
-            
-            const sessionsList = document.createElement('div');
-            week.sessions.forEach(session => {
-                const sessionEl = document.createElement('div');
-                sessionEl.className = 'session';
-                sessionEl.innerHTML = `
-                    <div>
-                        <div class="session-type">${session.type}</div>
-                        <div class="hydration">${session.hydration}</div>
-                    </div>
-                    <div class="session-details">${session.duration} min</div>
-                `;
-                sessionsList.appendChild(sessionEl);
-            });
-            
-            weekCard.appendChild(title);
-            weekCard.appendChild(sessionsList);
             planContent.appendChild(weekCard);
         });
     }

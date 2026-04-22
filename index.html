@@ -3,65 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Antigravity Running Plan Generator</title>
+    <title>Running Plan Generator | Azores Adventure</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Outfit:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Running Plan Generator</h1>
-            <p class="subtitle">Personalized training plans for comfortable race finishes.</p>
-        </header>
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1 class="fade-in">Running Plan Generator</h1>
+            <p class="subtitle fade-in">Train for your next adventure in the wild.</p>
+            <a href="#setup-section" class="btn-primary fade-in">Create Plan</a>
+        </div>
+    </section>
 
-        <main id="app">
-            <!-- Setup Section -->
-            <section id="setup-view" class="view">
+    <!-- Main Content -->
+    <main class="content-wrapper">
+        <div class="background-decor"></div>
+        
+        <!-- Setup Form Section -->
+        <section id="setup-section" class="section">
+            <div class="glass-card setup-card">
+                <div class="card-header">
+                    <h2>Plan Your Journey</h2>
+                    <p>Tell us about your goals and availability.</p>
+                </div>
                 <form id="setup-form">
-                    <div class="form-group">
-                        <label for="daysPerWeek">Days available per week</label>
-                        <input type="number" id="daysPerWeek" name="daysPerWeek" min="1" max="7" value="3" required>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="daysPerWeek">Days per week</label>
+                            <input type="number" id="daysPerWeek" name="daysPerWeek" min="1" max="7" value="3" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="avgDuration">Session duration (min)</label>
+                            <input type="number" id="avgDuration" name="avgDuration" min="15" value="45" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="raceType">Race Type</label>
+                            <select id="raceType" name="raceType">
+                                <option value="trail">Trail Running</option>
+                                <option value="road">Road Race</option>
+                                <option value="ocr">OCR / Adventure</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="raceDate">Race Date</label>
+                            <input type="date" id="raceDate" name="raceDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="raceDistance">Distance (km)</label>
+                            <input type="number" id="raceDistance" name="raceDistance" min="1" step="0.1" value="10" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="raceElevation">Elevation Gain (m)</label>
+                            <input type="number" id="raceElevation" name="raceElevation" min="0" value="500" required>
+                        </div>
                     </div>
-
-                    <div class="form-group">
-                        <label for="avgDuration">Average session duration (min)</label>
-                        <input type="number" id="avgDuration" name="avgDuration" min="15" value="45" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="raceDate">Race Date</label>
-                        <input type="date" id="raceDate" name="raceDate" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="raceDistance">Race Distance (km)</label>
-                        <input type="number" id="raceDistance" name="raceDistance" min="1" step="0.1" value="10" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="raceType">Race Type</label>
-                        <select id="raceType" name="raceType">
-                            <option value="road">Road</option>
-                            <option value="trail">Trail</option>
-                            <option value="ocr">OCR</option>
-                        </select>
-                    </div>
-
-                    <button type="submit" class="btn-primary">Generate Plan</button>
+                    <button type="submit" class="btn-generate">Generate Training Plan</button>
                 </form>
-            </section>
+            </div>
+        </section>
 
-            <!-- Plan Section -->
-            <section id="plan-view" class="view hidden">
-                <div class="plan-header">
-                    <h2>Your Training Plan</h2>
-                    <button id="back-btn" class="btn-secondary">Adjust Setup</button>
-                </div>
-                <div id="plan-content">
-                    <!-- Plan will be injected here -->
-                </div>
-            </section>
-        </main>
-    </div>
+        <!-- Plan Display Section -->
+        <section id="plan-section" class="section hidden">
+            <div class="plan-controls">
+                <h2 class="section-title">Your Training Path</h2>
+                <button id="back-btn" class="btn-secondary">Adjust Setup</button>
+            </div>
+            <div id="plan-content" class="plan-grid">
+                <!-- Plan weeks will be injected here -->
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Running Plan Generator. Inspired by the beauty of the Azores.</p>
+    </footer>
+
     <script src="app.js"></script>
 </body>
 </html>
