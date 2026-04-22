@@ -32,34 +32,99 @@
                     <p>Tell us about your goals and availability.</p>
                 </div>
                 <form id="setup-form">
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label for="daysPerWeek">Days per week</label>
-                            <input type="number" id="daysPerWeek" name="daysPerWeek" min="1" max="7" value="3" required>
+                    <div class="target-race-section">
+                        <h3>1. Target Race</h3>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="raceDate">Race Date</label>
+                                <input type="date" id="raceDate" name="raceDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="raceDistance">Distance (km)</label>
+                                <input type="number" id="raceDistance" name="raceDistance" min="1" step="0.1" value="10" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="raceElevation">Elevation Gain (m)</label>
+                                <input type="number" id="raceElevation" name="raceElevation" min="0" value="500" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="raceType">Race Type</label>
+                                <select id="raceType" name="raceType">
+                                    <option value="trail">Trail Running</option>
+                                    <option value="road">Road Race</option>
+                                    <option value="ocr">OCR / Adventure</option>
+                                </select>
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label for="avgDuration">Session duration (min)</label>
-                            <input type="number" id="avgDuration" name="avgDuration" min="15" value="45" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="raceType">Race Type</label>
-                            <select id="raceType" name="raceType">
-                                <option value="trail">Trail Running</option>
-                                <option value="road">Road Race</option>
-                                <option value="ocr">OCR / Adventure</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="raceDate">Race Date</label>
-                            <input type="date" id="raceDate" name="raceDate" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="raceDistance">Distance (km)</label>
-                            <input type="number" id="raceDistance" name="raceDistance" min="1" step="0.1" value="10" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="raceElevation">Elevation Gain (m)</label>
-                            <input type="number" id="raceElevation" name="raceElevation" min="0" value="500" required>
+                    </div>
+
+                    <div class="availability-section">
+                        <h3>2. Weekly Availability</h3>
+                        <p class="section-hint">Specify your typical training duration and preferred terrain for each day.</p>
+                        <div class="availability-grid">
+                            <!-- Day Column: Monday -->
+                            <div class="day-col">
+                                <span class="day-label">Mon</span>
+                                <input type="number" name="mon-dur" placeholder="Min" min="0" value="45">
+                                <select name="mon-type">
+                                    <option value="road">Road</option>
+                                    <option value="trail">Trail</option>
+                                </select>
+                            </div>
+                            <!-- Day Column: Tuesday -->
+                            <div class="day-col">
+                                <span class="day-label">Tue</span>
+                                <input type="number" name="tue-dur" placeholder="Min" min="0" value="0">
+                                <select name="tue-type">
+                                    <option value="road">Road</option>
+                                    <option value="trail">Trail</option>
+                                </select>
+                            </div>
+                            <!-- Day Column: Wednesday -->
+                            <div class="day-col">
+                                <span class="day-label">Wed</span>
+                                <input type="number" name="wed-dur" placeholder="Min" min="0" value="45">
+                                <select name="wed-type">
+                                    <option value="road">Road</option>
+                                    <option value="trail">Trail</option>
+                                </select>
+                            </div>
+                            <!-- Day Column: Thursday -->
+                            <div class="day-col">
+                                <span class="day-label">Thu</span>
+                                <input type="number" name="thu-dur" placeholder="Min" min="0" value="0">
+                                <select name="thu-type">
+                                    <option value="road">Road</option>
+                                    <option value="trail">Trail</option>
+                                </select>
+                            </div>
+                            <!-- Day Column: Friday -->
+                            <div class="day-col">
+                                <span class="day-label">Fri</span>
+                                <input type="number" name="fri-dur" placeholder="Min" min="0" value="45">
+                                <select name="fri-type">
+                                    <option value="road">Road</option>
+                                    <option value="trail">Trail</option>
+                                </select>
+                            </div>
+                            <!-- Day Column: Saturday -->
+                            <div class="day-col highlight-day">
+                                <span class="day-label">Sat</span>
+                                <input type="number" name="sat-dur" placeholder="Min" min="0" value="60">
+                                <select name="sat-type">
+                                    <option value="road" selected>Road</option>
+                                    <option value="trail">Trail</option>
+                                </select>
+                            </div>
+                            <!-- Day Column: Sunday -->
+                            <div class="day-col highlight-day">
+                                <span class="day-label">Sun</span>
+                                <input type="number" name="sun-dur" placeholder="Min" min="0" value="0">
+                                <select name="sun-type">
+                                    <option value="road">Road</option>
+                                    <option value="trail" selected>Trail</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
                     <button type="submit" class="btn-generate">Generate Training Plan</button>

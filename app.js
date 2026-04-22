@@ -14,9 +14,19 @@ document.addEventListener('DOMContentLoaded', () => {
     setupForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const formData = new FormData(setupForm);
+        
+        const availability = [
+            { day: 'Mon', dur: parseInt(formData.get('mon-dur')) || 0, type: formData.get('mon-type') },
+            { day: 'Tue', dur: parseInt(formData.get('tue-dur')) || 0, type: formData.get('tue-type') },
+            { day: 'Wed', dur: parseInt(formData.get('wed-dur')) || 0, type: formData.get('wed-type') },
+            { day: 'Thu', dur: parseInt(formData.get('thu-dur')) || 0, type: formData.get('thu-type') },
+            { day: 'Fri', dur: parseInt(formData.get('fri-dur')) || 0, type: formData.get('fri-type') },
+            { day: 'Sat', dur: parseInt(formData.get('sat-dur')) || 0, type: formData.get('sat-type') },
+            { day: 'Sun', dur: parseInt(formData.get('sun-dur')) || 0, type: formData.get('sun-type') }
+        ];
+
         const inputs = {
-            daysPerWeek: parseInt(formData.get('daysPerWeek')),
-            avgDuration: parseInt(formData.get('avgDuration')),
+            availability: availability,
             raceDate: new Date(formData.get('raceDate')),
             raceDistance: parseFloat(formData.get('raceDistance')),
             raceElevation: parseInt(formData.get('raceElevation')),
@@ -41,86 +51,76 @@ document.addEventListener('DOMContentLoaded', () => {
         const weeksToRace = Math.ceil((inputs.raceDate - today) / (7 * 24 * 60 * 60 * 1000));
         if (weeksToRace <= 0) return [];
 
-        let currentWeeklyVolume = inputs.daysPerWeek * inputs.avgDuration;
         const plan = [];
+        let volumeMultiplier = 1.0;
 
         for (let w = 1; w <= weeksToRace; w++) {
             const isRecoveryWeek = w % 4 === 0;
-            let weekVolume = currentWeeklyVolume;
+            let currentMultiplier = volumeMultiplier;
 
             if (isRecoveryWeek) {
-                weekVolume = currentWeeklyVolume * 0.8;
-            } else if (w > 1) {
-                currentWeeklyVolume *= 1.1;
-                weekVolume = currentWeeklyVolume;
+                currentMultiplier *= 0.8;
             }
 
-            const sessions = distributeSessions(weekVolume, inputs);
+            const sessions = distributeSessionsWithAvailability(inputs, currentMultiplier);
+            const totalVolume = sessions.reduce((acc, s) => acc + s.duration, 0);
+
             plan.push({
                 week: w,
-                volume: Math.round(weekVolume),
+                volume: Math.round(totalVolume),
                 isRecovery: isRecoveryWeek,
                 sessions: sessions
             });
+
+            if (!isRecoveryWeek && w > 1) {
+                volumeMultiplier *= 1.1; 
+            } else if (w === 1) {
+                volumeMultiplier = 1.1; 
+            }
         }
 
         return plan;
     }
 
-    function distributeSessions(weekVolume, inputs) {
-        const sessions = [];
-        let remainingVolume = weekVolume;
+    function distributeSessionsWithAvailability(inputs, multiplier) {
+        const activeDays = inputs.availability.filter(d => d.dur > 0);
+        if (activeDays.length === 0) return [];
 
-        // 1 Long Run: 30-40% of volume
-        let longRunDuration = weekVolume * 0.35;
+        const longRunDay = activeDays.reduce((prev, current) => (prev.dur > current.dur) ? prev : current);
         
-        // Max long run caps
-        const paceGuess = 6; 
-        const raceDistanceInMinutes = inputs.raceDistance * paceGuess;
-        let maxLongRun;
-        if (inputs.raceType === 'road') {
-            maxLongRun = raceDistanceInMinutes * 0.8;
-        } else {
-            maxLongRun = raceDistanceInMinutes * 0.7;
-        }
+        return inputs.availability
+            .filter(d => d.dur > 0)
+            .map(d => {
+                let type = 'Easy Run';
+                let icon = '🌿';
+                let duration = d.dur * multiplier;
+                let isCapped = false;
 
-        if (longRunDuration > maxLongRun) longRunDuration = maxLongRun;
+                if (d === longRunDay) {
+                    type = 'Long Run';
+                    icon = '🏔️';
+                    const paceGuess = 6; 
+                    const raceDistanceInMinutes = inputs.raceDistance * paceGuess;
+                    const maxLongRun = inputs.raceType === 'road' ? raceDistanceInMinutes * 0.8 : raceDistanceInMinutes * 0.7;
+                    if (duration > maxLongRun) {
+                        duration = maxLongRun;
+                        isCapped = true;
+                    }
+                } else if (activeDays.length >= 3 && d === activeDays[Math.floor(activeDays.length / 2)] && d !== longRunDay) {
+                    type = 'Light Workout';
+                    icon = '🏃';
+                }
 
-        sessions.push({
-            type: 'Long Run',
-            duration: Math.round(longRunDuration),
-            icon: '🏔️',
-            hydration: getHydrationRule(longRunDuration)
-        });
-        remainingVolume -= longRunDuration;
-
-        let otherDays = inputs.daysPerWeek - 1;
-        
-        if (inputs.daysPerWeek >= 3) {
-            const workoutDuration = remainingVolume / otherDays;
-            sessions.push({
-                type: 'Light Workout',
-                duration: Math.round(workoutDuration),
-                icon: '🏃',
-                hydration: getHydrationRule(workoutDuration)
+                return {
+                    day: d.day,
+                    type: type,
+                    duration: Math.round(duration),
+                    icon: icon,
+                    terrain: d.type,
+                    isCapped: isCapped,
+                    hydration: getHydrationRule(duration)
+                };
             });
-            remainingVolume -= workoutDuration;
-            otherDays--;
-        }
-
-        if (otherDays > 0) {
-            const easyRunDuration = remainingVolume / otherDays;
-            for (let i = 0; i < otherDays; i++) {
-                sessions.push({
-                    type: 'Easy Run',
-                    duration: Math.round(easyRunDuration),
-                    icon: '🌿',
-                    hydration: getHydrationRule(easyRunDuration)
-                });
-            }
-        }
-
-        return sessions;
     }
 
     function getHydrationRule(duration) {
@@ -143,13 +143,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="session-list">
                     ${week.sessions.map(session => `
-                        <div class="session-item">
+                        <div class="session-item ${session.isCapped ? 'capped-session' : ''}">
                             <div class="session-main">
-                                <span>${session.icon} ${session.type}</span>
-                                <span>${session.duration} min</span>
+                                <span>${session.day}: ${session.icon} ${session.type}</span>
+                                <span>${session.duration} min ${session.isCapped ? '<span class="cap-badge">Max</span>' : ''}</span>
                             </div>
                             <div class="session-meta">
-                                ${session.hydration}
+                                ${session.terrain.charAt(0).toUpperCase() + session.terrain.slice(1)} • ${session.hydration}
                             </div>
                         </div>
                     `).join('')}
