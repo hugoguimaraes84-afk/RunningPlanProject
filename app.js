@@ -14,6 +14,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // Load saved data if available
     loadSavedData();
 
+    const raceFormat = document.getElementById('raceFormat');
+    const stagesCountGroup = document.getElementById('stages-count-group');
+
+    raceFormat.addEventListener('change', () => {
+        if (raceFormat.value === 'stages') {
+            stagesCountGroup.classList.remove('hidden');
+        } else {
+            stagesCountGroup.classList.add('hidden');
+        }
+    });
+
     setupForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const formData = new FormData(setupForm);
@@ -31,6 +42,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const inputs = {
             availability: availability,
             raceDateStr: formData.get('raceDate'),
+            raceFormat: formData.get('raceFormat'),
+            raceStages: parseInt(formData.get('raceStages')) || 1,
             raceDistance: parseFloat(formData.get('raceDistance')),
             raceElevation: parseInt(formData.get('raceElevation')),
             raceType: formData.get('raceType')
@@ -114,7 +127,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (activeDays.length === 0) return [];
 
         const longRunDay = activeDays.reduce((prev, current) => (prev.dur > current.dur) ? prev : current);
-        
+        const isStageRace = inputs.raceFormat === 'stages';
+
         return inputs.availability
             .filter(d => d.dur > 0)
             .map(d => {
@@ -124,17 +138,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 let isCapped = false;
 
                 if (d === longRunDay) {
-                    type = 'Long Run';
-                    icon = '🏔️';
+                    type = isStageRace ? 'Stage Simulation' : 'Long Run';
+                    icon = isStageRace ? '🎒' : '🏔️';
                     const paceGuess = 6; 
                     const raceDistanceInMinutes = inputs.raceDistance * paceGuess;
+                    
+                    // For stage races, the "total distance" is spread, but we still cap the long run
                     const maxLongRun = inputs.raceType === 'road' ? raceDistanceInMinutes * 0.8 : raceDistanceInMinutes * 0.7;
                     if (duration > maxLongRun) {
                         duration = maxLongRun;
                         isCapped = true;
                     }
                 } else if (activeDays.length >= 3 && d === activeDays[Math.floor(activeDays.length / 2)] && d !== longRunDay) {
-                    type = 'Light Workout';
+                    type = isStageRace ? 'Stage Prep' : 'Light Workout';
                     icon = '🏃';
                 }
 
@@ -203,9 +219,15 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Populate form
             document.getElementById('raceDate').value = inputs.raceDateStr;
+            document.getElementById('raceFormat').value = inputs.raceFormat || 'single';
             document.getElementById('raceDistance').value = inputs.raceDistance;
             document.getElementById('raceElevation').value = inputs.raceElevation;
             document.getElementById('raceType').value = inputs.raceType;
+
+            if (inputs.raceFormat === 'stages') {
+                document.getElementById('stages-count-group').classList.remove('hidden');
+                document.getElementById('raceStages').value = inputs.raceStages;
+            }
 
             inputs.availability.forEach(d => {
                 const dayLower = d.day.toLowerCase();

@@ -40,11 +40,22 @@
                                 <input type="date" id="raceDate" name="raceDate" required>
                             </div>
                             <div class="form-group">
-                                <label for="raceDistance">Distance (km)</label>
+                                <label for="raceFormat">Format</label>
+                                <select id="raceFormat" name="raceFormat">
+                                    <option value="single">Single Day</option>
+                                    <option value="stages">Stages</option>
+                                </select>
+                            </div>
+                            <div id="stages-count-group" class="form-group hidden">
+                                <label for="raceStages">Number of Stages</label>
+                                <input type="number" id="raceStages" name="raceStages" min="2" value="3">
+                            </div>
+                            <div class="form-group">
+                                <label for="raceDistance">Total Distance (km)</label>
                                 <input type="number" id="raceDistance" name="raceDistance" min="1" step="0.1" value="10" required>
                             </div>
                             <div class="form-group">
-                                <label for="raceElevation">Elevation Gain (m)</label>
+                                <label for="raceElevation">Total Elevation (m)</label>
                                 <input type="number" id="raceElevation" name="raceElevation" min="0" value="500" required>
                             </div>
                             <div class="form-group">
@@ -65,7 +76,7 @@
                             <!-- Day Column: Monday -->
                             <div class="day-col">
                                 <span class="day-label">Mon</span>
-                                <input type="number" name="mon-dur" placeholder="Min" min="0" value="45">
+                                <input type="number" name="mon-dur" placeholder="Min" min="0" value="45" step="15">
                                 <select name="mon-type">
                                     <option value="road">Road</option>
                                     <option value="trail">Trail</option>
@@ -74,7 +85,7 @@
                             <!-- Day Column: Tuesday -->
                             <div class="day-col">
                                 <span class="day-label">Tue</span>
-                                <input type="number" name="tue-dur" placeholder="Min" min="0" value="0">
+                                <input type="number" name="tue-dur" placeholder="Min" min="0" value="0" step="15">
                                 <select name="tue-type">
                                     <option value="road">Road</option>
                                     <option value="trail">Trail</option>
@@ -83,7 +94,7 @@
                             <!-- Day Column: Wednesday -->
                             <div class="day-col">
                                 <span class="day-label">Wed</span>
-                                <input type="number" name="wed-dur" placeholder="Min" min="0" value="45">
+                                <input type="number" name="wed-dur" placeholder="Min" min="0" value="45" step="15">
                                 <select name="wed-type">
                                     <option value="road">Road</option>
                                     <option value="trail">Trail</option>
@@ -92,7 +103,7 @@
                             <!-- Day Column: Thursday -->
                             <div class="day-col">
                                 <span class="day-label">Thu</span>
-                                <input type="number" name="thu-dur" placeholder="Min" min="0" value="0">
+                                <input type="number" name="thu-dur" placeholder="Min" min="0" value="0" step="15">
                                 <select name="thu-type">
                                     <option value="road">Road</option>
                                     <option value="trail">Trail</option>
@@ -101,7 +112,7 @@
                             <!-- Day Column: Friday -->
                             <div class="day-col">
                                 <span class="day-label">Fri</span>
-                                <input type="number" name="fri-dur" placeholder="Min" min="0" value="45">
+                                <input type="number" name="fri-dur" placeholder="Min" min="0" value="45" step="15">
                                 <select name="fri-type">
                                     <option value="road">Road</option>
                                     <option value="trail">Trail</option>
@@ -110,7 +121,7 @@
                             <!-- Day Column: Saturday -->
                             <div class="day-col highlight-day">
                                 <span class="day-label">Sat</span>
-                                <input type="number" name="sat-dur" placeholder="Min" min="0" value="60">
+                                <input type="number" name="sat-dur" placeholder="Min" min="0" value="60" step="15">
                                 <select name="sat-type">
                                     <option value="road" selected>Road</option>
                                     <option value="trail">Trail</option>
@@ -119,7 +130,7 @@
                             <!-- Day Column: Sunday -->
                             <div class="day-col highlight-day">
                                 <span class="day-label">Sun</span>
-                                <input type="number" name="sun-dur" placeholder="Min" min="0" value="0">
+                                <input type="number" name="sun-dur" placeholder="Min" min="0" value="0" step="15">
                                 <select name="sun-type">
                                     <option value="road">Road</option>
                                     <option value="trail" selected>Trail</option>
