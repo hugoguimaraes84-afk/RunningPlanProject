@@ -11,8 +11,10 @@ load_dotenv()
 app = Flask(__name__)
 CORS(app)
 
-EMAIL_USER = os.getenv('EMAIL_USER')
-EMAIL_PWD = os.getenv('EMAIL_PWD')
+EMAIL_USER = os.getenv('EMAIL_USER').strip() if os.getenv('EMAIL_USER') else None
+EMAIL_PWD = os.getenv('EMAIL_PWD').strip() if os.getenv('EMAIL_PWD') else None
+if EMAIL_PWD:
+    EMAIL_PWD = EMAIL_PWD.replace(' ', '')
 
 @app.route('/send-email', methods=['POST'])
 def send_email():

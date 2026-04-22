@@ -497,7 +497,7 @@ document.addEventListener('DOMContentLoaded', () => {
             emailStatus.classList.remove('hidden');
 
             try {
-                const response = await fetch('http://localhost:5000/send-email', {
+                const response = await fetch('http://127.0.0.1:5000/send-email', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
