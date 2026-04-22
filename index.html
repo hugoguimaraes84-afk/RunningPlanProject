@@ -177,13 +177,6 @@
                             </div>
                         </div>
                     </div>
-                    <div class="personal-section">
-                        <h3>3. Personal Details</h3>
-                        <div class="form-group">
-                            <label for="setup-email">Email Address</label>
-                            <input type="email" id="setup-email" name="setup-email" placeholder="runner@example.com" required>
-                        </div>
-                    </div>
                     <button type="submit" class="btn-generate">Generate Training Plan</button>
                 </form>
             </div>
@@ -198,26 +191,20 @@
                 </div>
             </div>
             
-            <!-- Email Option Section -->
+            <div id="plan-content" class="plan-grid">
+                <!-- Plan weeks will be injected here -->
+            </div>
+
+            <!-- Simplified Email Option Section -->
             <div class="email-section glass-card">
                 <div class="email-form">
-                    <div class="email-select-wrapper">
-                        <label for="user-email-select">Send to:</label>
-                        <select id="user-email-select">
-                            <!-- Options will be populated via JS -->
-                        </select>
+                    <div class="input-group">
+                        <label for="user-email">Get your plan via Email</label>
+                        <input type="email" id="user-email" placeholder="runner@example.com">
                     </div>
                     <button id="send-email-btn" class="btn-primary">Send via Email</button>
                 </div>
-                <div id="new-email-entry" class="hidden">
-                    <input type="email" id="user-email-new" placeholder="Enter new email">
-                    <button id="add-email-btn" class="btn-secondary">Use this</button>
-                </div>
                 <p id="email-status" class="hidden"></p>
-            </div>
-
-            <div id="plan-content" class="plan-grid">
-                <!-- Plan weeks will be injected here -->
             </div>
         </section>
     </main>
