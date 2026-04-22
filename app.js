@@ -1,29 +1,24 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // --- 1. DOM Elements ---
     const setupForm = document.getElementById('setup-form');
     const setupSection = document.getElementById('setup-section');
     const planSection = document.getElementById('plan-section');
     const planContent = document.getElementById('plan-content');
     const backBtn = document.getElementById('back-btn');
-
-    // Default race date to 3 months from now
-    const today = new Date('2026-04-22');
-    const defaultRaceDate = new Date(today);
-    defaultRaceDate.setMonth(defaultRaceDate.getMonth() + 3);
-    document.getElementById('raceDate').value = defaultRaceDate.toISOString().split('T')[0];
-
-    // Load saved data if available
-    loadSavedData();
-    toggleRequired(raceFormat.value === 'stages');
-
+    const raceFormat = document.getElementById('raceFormat');
+    const singleDayFields = document.getElementById('single-day-fields');
+    const stagesFields = document.getElementById('stages-fields');
+    const raceStagesInput = document.getElementById('raceStages');
+    const stagesList = document.getElementById('stages-list');
     const heroBtn = document.querySelector('.hero .btn-primary');
-    if (heroBtn) {
-        heroBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            setupSection.scrollIntoView({ behavior: 'smooth' });
-        });
-    }
 
+    // --- 2. Constants ---
+    const today = new Date('2026-04-22');
+
+    // --- 3. Utility Functions ---
+    
     function toggleRequired(isStages) {
+        if (!singleDayFields) return;
         const singleInputs = singleDayFields.querySelectorAll('input, select');
         singleInputs.forEach(input => {
             if (isStages) {
@@ -34,22 +29,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    raceFormat.addEventListener('change', () => {
-        if (raceFormat.value === 'stages') {
-            stagesFields.classList.remove('hidden');
-            singleDayFields.classList.add('hidden');
-            toggleRequired(true);
-            updateStagesUI();
-        } else {
-            stagesFields.classList.add('hidden');
-            singleDayFields.classList.remove('hidden');
-            toggleRequired(false);
-        }
-    });
-
-    raceStagesInput.addEventListener('input', updateStagesUI);
-
     function updateStagesUI() {
+        if (!raceStagesInput || !stagesList) return;
         const count = parseInt(raceStagesInput.value) || 2;
         const currentCount = stagesList.children.length;
         const isStagesActive = raceFormat.value === 'stages';
@@ -89,84 +70,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    setupForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        
-        try {
-            const formData = new FormData(setupForm);
-            
-            const availability = [
-                { day: 'Mon', dur: parseInt(formData.get('mon-dur')) || 0, type: formData.get('mon-type') },
-                { day: 'Tue', dur: parseInt(formData.get('tue-dur')) || 0, type: formData.get('tue-type') },
-                { day: 'Wed', dur: parseInt(formData.get('wed-dur')) || 0, type: formData.get('wed-type') },
-                { day: 'Thu', dur: parseInt(formData.get('thu-dur')) || 0, type: formData.get('thu-type') },
-                { day: 'Fri', dur: parseInt(formData.get('fri-dur')) || 0, type: formData.get('fri-type') },
-                { day: 'Sat', dur: parseInt(formData.get('sat-dur')) || 0, type: formData.get('sat-type') },
-                { day: 'Sun', dur: parseInt(formData.get('sun-dur')) || 0, type: formData.get('sun-type') }
-            ];
-
-            let raceData = {};
-            if (formData.get('raceFormat') === 'single') {
-                raceData = {
-                    format: 'single',
-                    dateStr: formData.get('raceDate'),
-                    distance: parseFloat(formData.get('raceDistance')),
-                    elevation: parseInt(formData.get('raceElevation')),
-                    type: formData.get('raceType')
-                };
-            } else {
-                const stages = [];
-                const count = parseInt(formData.get('raceStages'));
-                for (let i = 1; i <= count; i++) {
-                    const dStr = formData.get(`stage-date-${i}`);
-                    if (!dStr) throw new Error(`Missing date for Stage ${i}`);
-                    
-                    stages.push({
-                        dateStr: dStr,
-                        distance: parseFloat(formData.get(`stage-dist-${i}`)) || 0,
-                        elevation: parseInt(formData.get(`stage-elev-${i}`)) || 0,
-                        type: formData.get(`stage-type-${i}`)
-                    });
-                }
-                raceData = {
-                    format: 'stages',
-                    stages: stages,
-                    dateStr: stages[0].dateStr,
-                    distance: stages.reduce((acc, s) => acc + s.distance, 0),
-                    elevation: stages.reduce((acc, s) => acc + s.elevation, 0),
-                    type: stages[0].type
-                };
-            }
-
-            const inputs = {
-                availability: availability,
-                race: raceData
-            };
-
-            const plan = generatePlan(inputs);
-            if (!plan || plan.length === 0) {
-                alert("Could not generate a plan. Please check your race date and availability.");
-                return;
-            }
-
-            saveData(inputs, plan);
-            displayPlan(plan);
-
-            setupSection.classList.add('hidden');
-            planSection.classList.remove('hidden');
-            planSection.scrollIntoView({ behavior: 'smooth' });
-        } catch (err) {
-            console.error("Plan generation failed:", err);
-            alert("Error generating plan: " + err.message);
-        }
-    });
-
-    backBtn.addEventListener('click', () => {
-        planSection.classList.add('hidden');
-        setupSection.classList.remove('hidden');
-        setupSection.scrollIntoView({ behavior: 'smooth' });
-    });
-
     function generatePlan(inputs) {
         if (!inputs.race || !inputs.race.dateStr) return [];
         const raceDate = new Date(inputs.race.dateStr);
@@ -177,17 +80,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const plan = [];
         let volumeMultiplier = 1.0;
-
-        // Plan starts next Monday
         const startDate = getNextMonday(today);
 
         for (let w = 1; w <= weeksToRace; w++) {
             const isRecoveryWeek = w % 4 === 0;
             let currentMultiplier = volumeMultiplier;
-
-            if (isRecoveryWeek) {
-                currentMultiplier *= 0.8;
-            }
+            if (isRecoveryWeek) currentMultiplier *= 0.8;
 
             const sessions = distributeSessionsWithAvailability(inputs, currentMultiplier);
             const totalVolume = sessions.reduce((acc, s) => acc + s.duration, 0);
@@ -211,21 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 volumeMultiplier = 1.1; 
             }
         }
-
         return plan;
-    }
-
-    function getNextMonday(date) {
-        const result = new Date(date);
-        const day = result.getDay();
-        const diff = result.getDate() + (day === 0 ? 1 : 8 - day);
-        result.setDate(diff);
-        return result;
-    }
-
-    function formatDateRange(start, end) {
-        const options = { month: 'short', day: 'numeric' };
-        return `${start.toLocaleDateString('en-US', options)} - ${end.toLocaleDateString('en-US', options)}`;
     }
 
     function distributeSessionsWithAvailability(inputs, multiplier) {
@@ -248,7 +132,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     icon = isStageRace ? '🎒' : '🏔️';
                     const paceGuess = 6; 
                     const raceDistanceInMinutes = inputs.race.distance * paceGuess;
-                    
                     const maxLongRun = inputs.race.type === 'road' ? raceDistanceInMinutes * 0.8 : raceDistanceInMinutes * 0.7;
                     if (duration > maxLongRun) {
                         duration = maxLongRun;
@@ -277,13 +160,26 @@ document.addEventListener('DOMContentLoaded', () => {
         return 'Water + Electrolytes';
     }
 
+    function formatDateRange(start, end) {
+        const options = { month: 'short', day: 'numeric' };
+        return `${start.toLocaleDateString('en-US', options)} - ${end.toLocaleDateString('en-US', options)}`;
+    }
+
+    function getNextMonday(date) {
+        const result = new Date(date);
+        const day = result.getDay();
+        const diff = result.getDate() + (day === 0 ? 1 : 8 - day);
+        result.setDate(diff);
+        return result;
+    }
+
     function displayPlan(plan) {
+        if (!planContent) return;
         planContent.innerHTML = '';
         
         plan.forEach(week => {
             const weekCard = document.createElement('div');
             weekCard.className = `week-card ${week.isRecovery ? 'recovery-week' : ''}`;
-            
             weekCard.innerHTML = `
                 <div class="week-header">
                     <div class="week-title-area">
@@ -320,54 +216,163 @@ document.addEventListener('DOMContentLoaded', () => {
         const savedPlan = localStorage.getItem('runningPlanData');
 
         if (savedInputs) {
-            const inputs = JSON.parse(savedInputs);
-            
-            // Populate form
-            const race = inputs.race;
-            document.getElementById('raceFormat').value = race.format || 'single';
-
-            if (race.format === 'single') {
-                if (document.getElementById('raceDate')) document.getElementById('raceDate').value = race.dateStr;
-                if (document.getElementById('raceDistance')) document.getElementById('raceDistance').value = race.distance;
-                if (document.getElementById('raceElevation')) document.getElementById('raceElevation').value = race.elevation;
-                if (document.getElementById('raceType')) document.getElementById('raceType').value = race.type;
-                singleDayFields.classList.remove('hidden');
-                stagesFields.classList.add('hidden');
-            } else {
-                document.getElementById('raceStages').value = race.stages.length;
-                singleDayFields.classList.add('hidden');
-                stagesFields.classList.remove('hidden');
-                updateStagesUI();
+            try {
+                const inputs = JSON.parse(savedInputs);
+                const race = inputs.race;
                 
-                race.stages.forEach((s, idx) => {
-                    const i = idx + 1;
-                    const dInput = document.querySelector(`input[name="stage-date-${i}"]`);
-                    const distInput = document.querySelector(`input[name="stage-dist-${i}"]`);
-                    const elevInput = document.querySelector(`input[name="stage-elev-${i}"]`);
-                    const tSelect = document.querySelector(`select[name="stage-type-${i}"]`);
+                if (raceFormat) raceFormat.value = race.format || 'single';
+
+                if (race.format === 'single') {
+                    if (document.getElementById('raceDate')) document.getElementById('raceDate').value = race.dateStr;
+                    if (document.getElementById('raceDistance')) document.getElementById('raceDistance').value = race.distance;
+                    if (document.getElementById('raceElevation')) document.getElementById('raceElevation').value = race.elevation;
+                    if (document.getElementById('raceType')) document.getElementById('raceType').value = race.type;
+                    if (singleDayFields) singleDayFields.classList.remove('hidden');
+                    if (stagesFields) stagesFields.classList.add('hidden');
+                } else {
+                    if (raceStagesInput) raceStagesInput.value = race.stages.length;
+                    if (singleDayFields) singleDayFields.classList.add('hidden');
+                    if (stagesFields) stagesFields.classList.remove('hidden');
+                    updateStagesUI();
                     
-                    if (dInput) dInput.value = s.dateStr;
-                    if (distInput) distInput.value = s.distance;
-                    if (elevInput) elevInput.value = s.elevation;
-                    if (tSelect) tSelect.value = s.type;
+                    race.stages.forEach((s, idx) => {
+                        const i = idx + 1;
+                        const dInput = document.querySelector(`input[name="stage-date-${i}"]`);
+                        const distInput = document.querySelector(`input[name="stage-dist-${i}"]`);
+                        const elevInput = document.querySelector(`input[name="stage-elev-${i}"]`);
+                        const tSelect = document.querySelector(`select[name="stage-type-${i}"]`);
+                        if (dInput) dInput.value = s.dateStr;
+                        if (distInput) distInput.value = s.distance;
+                        if (elevInput) elevInput.value = s.elevation;
+                        if (tSelect) tSelect.value = s.type;
+                    });
+                }
+
+                toggleRequired(race.format === 'stages');
+
+                inputs.availability.forEach(d => {
+                    const dayLower = d.day.toLowerCase();
+                    const durInput = document.querySelector(`input[name="${dayLower}-dur"]`);
+                    const typeSelect = document.querySelector(`select[name="${dayLower}-type"]`);
+                    if (durInput) durInput.value = d.dur;
+                    if (typeSelect) typeSelect.value = d.type;
                 });
-            }
 
-            toggleRequired(race.format === 'stages');
-
-            inputs.availability.forEach(d => {
-                const dayLower = d.day.toLowerCase();
-                const durInput = document.querySelector(`input[name="${dayLower}-dur"]`);
-                const typeSelect = document.querySelector(`select[name="${dayLower}-type"]`);
-                if (durInput) durInput.value = d.dur;
-                if (typeSelect) typeSelect.value = d.type;
-            });
-
-            if (savedPlan) {
-                displayPlan(JSON.parse(savedPlan));
-                setupSection.classList.add('hidden');
-                planSection.classList.remove('hidden');
+                if (savedPlan) {
+                    displayPlan(JSON.parse(savedPlan));
+                    if (setupSection) setupSection.classList.add('hidden');
+                    if (planSection) planSection.classList.remove('hidden');
+                }
+            } catch (e) {
+                console.error("Error loading saved data:", e);
             }
         }
+    }
+
+    // --- 4. Initialization ---
+    loadSavedData();
+    if (raceFormat) toggleRequired(raceFormat.value === 'stages');
+
+    // --- 5. Event Listeners ---
+    if (heroBtn) {
+        heroBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            setupSection.scrollIntoView({ behavior: 'smooth' });
+        });
+    }
+
+    if (raceFormat) {
+        raceFormat.addEventListener('change', () => {
+            if (raceFormat.value === 'stages') {
+                stagesFields.classList.remove('hidden');
+                singleDayFields.classList.add('hidden');
+                toggleRequired(true);
+                updateStagesUI();
+            } else {
+                stagesFields.classList.add('hidden');
+                singleDayFields.classList.remove('hidden');
+                toggleRequired(false);
+            }
+        });
+    }
+
+    if (raceStagesInput) {
+        raceStagesInput.addEventListener('input', updateStagesUI);
+    }
+
+    if (setupForm) {
+        setupForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            try {
+                const formData = new FormData(setupForm);
+                const availability = [
+                    { day: 'Mon', dur: parseInt(formData.get('mon-dur')) || 0, type: formData.get('mon-type') },
+                    { day: 'Tue', dur: parseInt(formData.get('tue-dur')) || 0, type: formData.get('tue-type') },
+                    { day: 'Wed', dur: parseInt(formData.get('wed-dur')) || 0, type: formData.get('wed-type') },
+                    { day: 'Thu', dur: parseInt(formData.get('thu-dur')) || 0, type: formData.get('thu-type') },
+                    { day: 'Fri', dur: parseInt(formData.get('fri-dur')) || 0, type: formData.get('fri-type') },
+                    { day: 'Sat', dur: parseInt(formData.get('sat-dur')) || 0, type: formData.get('sat-type') },
+                    { day: 'Sun', dur: parseInt(formData.get('sun-dur')) || 0, type: formData.get('sun-type') }
+                ];
+
+                let raceData = {};
+                if (formData.get('raceFormat') === 'single') {
+                    const dStr = formData.get('raceDate');
+                    if (!dStr) throw new Error("Missing race date");
+                    raceData = {
+                        format: 'single',
+                        dateStr: dStr,
+                        distance: parseFloat(formData.get('raceDistance')) || 0,
+                        elevation: parseInt(formData.get('raceElevation')) || 0,
+                        type: formData.get('raceType')
+                    };
+                } else {
+                    const stages = [];
+                    const count = parseInt(formData.get('raceStages'));
+                    for (let i = 1; i <= count; i++) {
+                        const dStr = formData.get(`stage-date-${i}`);
+                        if (!dStr) throw new Error(`Missing date for Stage ${i}`);
+                        stages.push({
+                            dateStr: dStr,
+                            distance: parseFloat(formData.get(`stage-dist-${i}`)) || 0,
+                            elevation: parseInt(formData.get(`stage-elev-${i}`)) || 0,
+                            type: formData.get(`stage-type-${i}`)
+                        });
+                    }
+                    raceData = {
+                        format: 'stages',
+                        stages: stages,
+                        dateStr: stages[0].dateStr,
+                        distance: stages.reduce((acc, s) => acc + s.distance, 0),
+                        elevation: stages.reduce((acc, s) => acc + s.elevation, 0),
+                        type: stages[0].type
+                    };
+                }
+
+                const inputs = { availability, race: raceData };
+                const plan = generatePlan(inputs);
+                if (!plan || plan.length === 0) {
+                    alert("Could not generate plan. Check date and availability.");
+                    return;
+                }
+
+                saveData(inputs, plan);
+                displayPlan(plan);
+                setupSection.classList.add('hidden');
+                planSection.classList.remove('hidden');
+                planSection.scrollIntoView({ behavior: 'smooth' });
+            } catch (err) {
+                console.error(err);
+                alert("Error: " + err.message);
+            }
+        });
+    }
+
+    if (backBtn) {
+        backBtn.addEventListener('click', () => {
+            planSection.classList.add('hidden');
+            setupSection.classList.remove('hidden');
+            setupSection.scrollIntoView({ behavior: 'smooth' });
+        });
     }
 });
