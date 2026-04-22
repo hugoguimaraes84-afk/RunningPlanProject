@@ -11,6 +11,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const raceStagesInput = document.getElementById('raceStages');
     const stagesList = document.getElementById('stages-list');
     const heroBtn = document.querySelector('.hero .btn-primary');
+    const setupEmailInput = document.getElementById('setup-email');
+    const emailSelect = document.getElementById('user-email-select');
+    const newEmailEntry = document.getElementById('new-email-entry');
+    const userEmailNewInput = document.getElementById('user-email-new');
+    const addEmailBtn = document.getElementById('add-email-btn');
 
     // --- 2. Constants ---
     const today = new Date('2026-04-22');
@@ -284,6 +289,47 @@ document.addEventListener('DOMContentLoaded', () => {
     function saveData(inputs, plan) {
         localStorage.setItem('runningPlanInputs', JSON.stringify(inputs));
         localStorage.setItem('runningPlanData', JSON.stringify(plan));
+        
+        // Save email to list of saved emails if it's new
+        if (inputs.email) {
+            saveEmail(inputs.email);
+        }
+    }
+
+    function saveEmail(email) {
+        let emails = JSON.parse(localStorage.getItem('savedEmails') || '[]');
+        if (!emails.includes(email)) {
+            emails.push(email);
+            localStorage.setItem('savedEmails', JSON.stringify(emails));
+        }
+        updateEmailDropdown(email);
+    }
+
+    function updateEmailDropdown(selectedEmail = null) {
+        if (!emailSelect) return;
+        const emails = JSON.parse(localStorage.getItem('savedEmails') || '[]');
+        
+        emailSelect.innerHTML = '';
+        emails.forEach(email => {
+            const option = document.createElement('option');
+            option.value = email;
+            option.textContent = email;
+            if (email === selectedEmail) option.selected = true;
+            emailSelect.appendChild(option);
+        });
+
+        const newOption = document.createElement('option');
+        newOption.value = 'new';
+        newOption.textContent = '+ Add new email...';
+        emailSelect.appendChild(newOption);
+
+        if (emails.length === 0) {
+            emailSelect.value = 'new';
+            if (newEmailEntry) newEmailEntry.classList.remove('hidden');
+        } else if (selectedEmail) {
+            emailSelect.value = selectedEmail;
+            if (newEmailEntry) newEmailEntry.classList.add('hidden');
+        }
     }
 
     function loadSavedData() {
@@ -302,10 +348,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (document.getElementById('raceDistance')) document.getElementById('raceDistance').value = race.distance;
                     if (document.getElementById('raceElevation')) document.getElementById('raceElevation').value = race.elevation;
                     if (document.getElementById('raceType')) document.getElementById('raceType').value = race.type;
+                    if (setupEmailInput) setupEmailInput.value = inputs.email || '';
                     if (singleDayFields) singleDayFields.classList.remove('hidden');
                     if (stagesFields) stagesFields.classList.add('hidden');
                 } else {
                     if (raceStagesInput) raceStagesInput.value = race.stages.length;
+                    if (setupEmailInput) setupEmailInput.value = inputs.email || '';
                     if (singleDayFields) singleDayFields.classList.add('hidden');
                     if (stagesFields) stagesFields.classList.remove('hidden');
                     updateStagesUI();
@@ -337,6 +385,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (savedPlan) {
                     displayPlan(JSON.parse(savedPlan));
+                    updateEmailDropdown(inputs.email);
                     if (setupSection) setupSection.classList.add('hidden');
                     if (planSection) planSection.classList.remove('hidden');
                 }
@@ -426,7 +475,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     };
                 }
 
-                const inputs = { availability, race: raceData };
+                const email = formData.get('setup-email');
+                const inputs = { availability, race: raceData, email };
                 const plan = generatePlan(inputs);
                 if (!plan || plan.length === 0) {
                     alert("Could not generate plan. Check date and availability.");
@@ -450,6 +500,86 @@ document.addEventListener('DOMContentLoaded', () => {
             planSection.classList.add('hidden');
             setupSection.classList.remove('hidden');
             setupSection.scrollIntoView({ behavior: 'smooth' });
+        });
+    }
+
+    // --- 6. Email Functionality ---
+    const sendEmailBtn = document.getElementById('send-email-btn');
+    const emailStatus = document.getElementById('email-status');
+
+    if (emailSelect) {
+        emailSelect.addEventListener('change', () => {
+            if (emailSelect.value === 'new') {
+                newEmailEntry.classList.remove('hidden');
+            } else {
+                newEmailEntry.classList.add('hidden');
+            }
+        });
+    }
+
+    if (addEmailBtn) {
+        addEmailBtn.addEventListener('click', () => {
+            const newEmail = userEmailNewInput.value;
+            if (newEmail && newEmail.includes('@')) {
+                saveEmail(newEmail);
+                userEmailNewInput.value = '';
+                newEmailEntry.classList.add('hidden');
+            } else {
+                alert("Please enter a valid email address.");
+            }
+        });
+    }
+
+    if (sendEmailBtn) {
+        sendEmailBtn.addEventListener('click', async () => {
+            let email = emailSelect.value;
+            if (email === 'new') {
+                alert("Please select or add an email address.");
+                return;
+            }
+
+            const planData = localStorage.getItem('runningPlanData');
+            const inputsData = localStorage.getItem('runningPlanInputs');
+            
+            if (!planData || !inputsData) {
+                alert("No plan data found to send.");
+                return;
+            }
+
+            sendEmailBtn.disabled = true;
+            sendEmailBtn.textContent = 'Sending...';
+            emailStatus.classList.remove('hidden', 'success', 'error');
+            emailStatus.textContent = 'Sending your plan...';
+
+            try {
+                const response = await fetch('http://localhost:5000/send-email', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        plan: JSON.parse(planData),
+                        inputs: JSON.parse(inputsData)
+                    }),
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    emailStatus.textContent = 'Plan sent successfully to ' + email;
+                    emailStatus.classList.add('success');
+                } else {
+                    throw new Error(result.error || 'Failed to send email');
+                }
+            } catch (error) {
+                console.error("Email error:", error);
+                emailStatus.textContent = 'Error: ' + error.message;
+                emailStatus.classList.add('error');
+            } finally {
+                sendEmailBtn.disabled = false;
+                sendEmailBtn.textContent = 'Send via Email';
+            }
         });
     }
 });
