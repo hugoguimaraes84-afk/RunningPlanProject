@@ -86,7 +86,8 @@ def send_email():
         msg.attach(part2)
 
         # Send email
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as server:
+        with smtplib.SMTP('smtp.gmail.com', 587) as server:
+            server.starttls()
             server.login(EMAIL_USER, EMAIL_PWD)
             server.sendmail(EMAIL_USER, recipient_email, msg.as_string())
 
