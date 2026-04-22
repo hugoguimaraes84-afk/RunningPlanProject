@@ -29,6 +29,31 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function syncStageDates(startIndex) {
+        const count = parseInt(raceStagesInput.value) || 2;
+        for (let i = startIndex; i < count; i++) {
+            const currentInput = document.querySelector(`input[name="stage-date-${i}"]`);
+            const nextInput = document.querySelector(`input[name="stage-date-${i+1}"]`);
+            
+            if (currentInput && nextInput && currentInput.value) {
+                const currentDate = new Date(currentInput.value);
+                if (!isNaN(currentDate)) {
+                    const minDate = new Date(currentDate);
+                    minDate.setDate(minDate.getDate() + 1);
+                    const minStr = minDate.toISOString().split('T')[0];
+                    
+                    nextInput.min = minStr;
+                    
+                    // Suggest next day if next input is empty or before/equal to current
+                    const nextValue = nextInput.value ? new Date(nextInput.value) : null;
+                    if (!nextValue || nextValue <= currentDate) {
+                        nextInput.value = minStr;
+                    }
+                }
+            }
+        }
+    }
+
     function updateStagesUI() {
         if (!raceStagesInput || !stagesList) return;
         const count = parseInt(raceStagesInput.value) || 2;
@@ -43,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <h4>Stage ${i}</h4>
                     <div class="form-group">
                         <label>Date</label>
-                        <input type="date" name="stage-date-${i}" ${isStagesActive ? 'required' : ''}>
+                        <input type="date" name="stage-date-${i}" class="stage-date-input" ${isStagesActive ? 'required' : ''}>
                     </div>
                     <div class="form-group">
                         <label>Dist (km)</label>
@@ -62,12 +87,28 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 `;
                 stagesList.appendChild(row);
+                
+                const dateInput = row.querySelector('input[type="date"]');
+                dateInput.addEventListener('change', () => syncStageDates(i));
             }
         } else if (count < currentCount) {
             for (let i = currentCount; i > count; i--) {
                 stagesList.lastElementChild.remove();
             }
         }
+
+        // Initialize first stage date if empty
+        const firstDateInput = document.querySelector('input[name="stage-date-1"]');
+        if (firstDateInput && !firstDateInput.value) {
+            const defaultDate = new Date(today);
+            defaultDate.setMonth(defaultDate.getMonth() + 3);
+            firstDateInput.value = defaultDate.toISOString().split('T')[0];
+            firstDateInput.addEventListener('change', () => syncStageDates(1));
+        } else if (firstDateInput) {
+            firstDateInput.addEventListener('change', () => syncStageDates(1));
+        }
+
+        syncStageDates(1);
     }
 
     function generatePlan(inputs) {
