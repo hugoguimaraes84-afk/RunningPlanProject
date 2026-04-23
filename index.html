@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Running Plan Generator | Azores Adventure</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=1.1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Outfit:wght@400;700&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
         <div class="hero-content">
             <h1 class="fade-in">Running Plan Generator</h1>
             <p class="subtitle fade-in">Train for your next adventure in the wild.</p>
-            <a href="#setup-section" class="btn-primary fade-in">Create Plan</a>
+            <button id="hero-create-btn" class="btn-primary fade-in" onclick="scrollToSetup(event)">Create Plan</button>
         </div>
     </section>
 
@@ -24,8 +24,34 @@
     <main class="content-wrapper">
         <div class="background-decor"></div>
         
+        <!-- Identity Section -->
+        <section id="identity-section" class="section">
+            <div class="glass-card identity-card">
+                <div class="card-header">
+                    <h2>Identify Yourself</h2>
+                    <p>Enter your email to access your personalized training journey.</p>
+                </div>
+                <div class="identity-form">
+                    <div class="form-group">
+                        <input type="email" id="identity-email" placeholder="runner@example.com" required>
+                    </div>
+                    <div class="identity-actions">
+                        <button id="start-btn" class="btn-primary">Start Training</button>
+                        <button id="retrieve-btn" class="btn-secondary">Retrieve My Plan</button>
+                    </div>
+                </div>
+                <p id="identity-status" class="hidden"></p>
+            </div>
+        </section>
+
+        <!-- User Banner (Hidden until login) -->
+        <div id="user-banner" class="user-banner hidden">
+            <span>Logged in as: <strong id="active-user-display"></strong></span>
+            <button id="logout-btn" class="btn-text">Switch Account</button>
+        </div>
+
         <!-- Setup Form Section -->
-        <section id="setup-section" class="section">
+        <section id="setup-section" class="section hidden">
             <div class="glass-card setup-card">
                 <div class="card-header">
                     <h2>Plan Your Journey</h2>
@@ -213,6 +239,7 @@
         <p>&copy; 2026 Running Plan Generator. Inspired by the beauty of the Azores.</p>
     </footer>
 
-    <script src="app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js?v=1.1"></script>
 </body>
 </html>

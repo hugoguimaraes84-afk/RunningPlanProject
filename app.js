@@ -10,14 +10,45 @@ document.addEventListener('DOMContentLoaded', () => {
     const stagesFields = document.getElementById('stages-fields');
     const raceStagesInput = document.getElementById('raceStages');
     const stagesList = document.getElementById('stages-list');
-    const heroBtn = document.querySelector('.hero .btn-primary');
     const userEmailInput = document.getElementById('user-email');
+    const identitySection = document.getElementById('identity-section');
+    const identityEmail = document.getElementById('identity-email');
+    const startBtn = document.getElementById('start-btn');
+    const retrieveBtn = document.getElementById('retrieve-btn');
+    const userBanner = document.getElementById('user-banner');
+    const activeUserDisplay = document.getElementById('active-user-display');
+    const logoutBtn = document.getElementById('logout-btn');
+    const identityStatus = document.getElementById('identity-status');
+
+    let activeUserEmail = localStorage.getItem('activeUserEmail') || null;
+
+    // Global scroll function for hero button
+    window.scrollToSetup = function (e) {
+        if (e) e.preventDefault();
+        const setup = document.getElementById('setup-section');
+        const plan = document.getElementById('plan-section');
+        const identity = document.getElementById('identity-section');
+
+        if (activeUserEmail) {
+            if (setup) setup.classList.remove('hidden');
+            if (plan) plan.classList.add('hidden');
+            if (identity) identity.classList.add('hidden');
+            if (setup) setup.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+            if (identity) identity.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
 
     // --- 2. Constants ---
     const today = new Date('2026-04-22');
 
+    // Supabase Configuration (Replace with your actual keys)
+    const SUPABASE_URL = 'https://bgfwoppchkfgptkomjfz.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJnZndvcHBjaGtmZ3B0a29tamZ6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5MjgwODEsImV4cCI6MjA5MjUwNDA4MX0.5N1KSvb-DcJVecqc5Mk6aDFVH7Tmdry6Kd6W7Og8hLg';
+    const supabase = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
     // --- 3. Utility Functions ---
-    
+
     function toggleRequired(isStages) {
         if (!singleDayFields) return;
         const singleInputs = singleDayFields.querySelectorAll('input, select');
@@ -34,17 +65,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const count = parseInt(raceStagesInput.value) || 2;
         for (let i = startIndex; i < count; i++) {
             const currentInput = document.querySelector(`input[name="stage-date-${i}"]`);
-            const nextInput = document.querySelector(`input[name="stage-date-${i+1}"]`);
-            
+            const nextInput = document.querySelector(`input[name="stage-date-${i + 1}"]`);
+
             if (currentInput && nextInput && currentInput.value) {
                 const currentDate = new Date(currentInput.value);
                 if (!isNaN(currentDate)) {
                     const minDate = new Date(currentDate);
                     minDate.setDate(minDate.getDate() + 1);
                     const minStr = minDate.toISOString().split('T')[0];
-                    
+
                     nextInput.min = minStr;
-                    
+
                     // Suggest next day if next input is empty or before/equal to current
                     const nextValue = nextInput.value ? new Date(nextInput.value) : null;
                     if (!nextValue || nextValue <= currentDate) {
@@ -60,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const count = parseInt(raceStagesInput.value) || 2;
         const currentCount = stagesList.children.length;
         const isStagesActive = raceFormat.value === 'stages';
-        
+
         if (count > currentCount) {
             for (let i = currentCount + 1; i <= count; i++) {
                 const row = document.createElement('div');
@@ -88,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 `;
                 stagesList.appendChild(row);
-                
+
                 const dateInput = row.querySelector('input[type="date"]');
                 dateInput.addEventListener('change', () => syncStageDates(i));
             }
@@ -116,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!inputs.race || !inputs.race.dateStr) return [];
         const raceDate = new Date(inputs.race.dateStr);
         if (isNaN(raceDate)) return [];
-        
+
         const weeksToRace = Math.ceil((raceDate - today) / (7 * 24 * 60 * 60 * 1000));
         if (weeksToRace <= 0) return [];
 
@@ -148,9 +179,9 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (!isRecoveryWeek && w > 1) {
-                volumeMultiplier *= 1.1; 
+                volumeMultiplier *= 1.1;
             } else if (w === 1) {
-                volumeMultiplier = 1.1; 
+                volumeMultiplier = 1.1;
             }
         }
         return plan;
@@ -163,13 +194,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const longRunDay = activeDays.reduce((prev, current) => (prev.dur > current.dur) ? prev : current);
         const isStageRace = inputs.race.format === 'stages';
         const raceDate = new Date(inputs.race.dateStr);
-        
+
         const dayMap = { 'Mon': 1, 'Tue': 2, 'Wed': 3, 'Thu': 4, 'Fri': 5, 'Sat': 6, 'Sun': 0 };
 
         return inputs.availability
             .filter(d => {
                 if (d.dur <= 0) return false;
-                
+
                 // Verify if this specific day in this week is before the race
                 const sessionDate = new Date(weekStart);
                 const targetDay = dayMap[d.day];
@@ -177,28 +208,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 let diff = targetDay - currentWeekStartDay;
                 if (diff < 0) diff += 7;
                 sessionDate.setDate(weekStart.getDate() + diff);
-                
+
                 return sessionDate < raceDate;
             })
             .map(d => {
                 let type = 'Easy Run';
                 let icon = '🌿';
                 let rawDuration = d.dur * multiplier;
-                
+
                 if (d.flex === 'fixed') {
                     rawDuration = Math.min(rawDuration, d.dur);
                 }
-                
+
                 let duration = Math.round(rawDuration / 10) * 10;
                 let isCapped = false;
 
                 if (d === longRunDay) {
                     type = isStageRace ? 'Stage Simulation' : 'Long Run';
                     icon = isStageRace ? '🎒' : '🏔️';
-                    const paceGuess = 6; 
+                    const paceGuess = 6;
                     const raceDistanceInMinutes = inputs.race.distance * paceGuess;
                     const maxLongRun = inputs.race.type === 'road' ? raceDistanceInMinutes * 0.8 : raceDistanceInMinutes * 0.7;
-                    
+
                     if (duration > maxLongRun) {
                         duration = Math.round(maxLongRun / 10) * 10;
                         isCapped = true;
@@ -211,7 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let elevationGoal = null;
                 if (d.type === 'trail' && inputs.race.distance > 0) {
                     const avgElevPerKm = inputs.race.elevation / inputs.race.distance;
-                    const estimatedDist = duration / 6; 
+                    const estimatedDist = duration / 6;
                     elevationGoal = Math.round((estimatedDist * avgElevPerKm) / 10) * 10;
                 }
 
@@ -250,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function displayPlan(plan) {
         if (!planContent) return;
         planContent.innerHTML = '';
-        
+
         plan.forEach(week => {
             const weekCard = document.createElement('div');
             weekCard.className = `week-card ${week.isRecovery ? 'recovery-week' : ''}`;
@@ -282,9 +313,28 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function saveData(inputs, plan) {
+    async function saveData(inputs, plan) {
         localStorage.setItem('runningPlanInputs', JSON.stringify(inputs));
         localStorage.setItem('runningPlanData', JSON.stringify(plan));
+
+        // Sync with Supabase if user is logged in
+        if (supabase && activeUserEmail) {
+            try {
+                const { data, error } = await supabase
+                    .from('plans')
+                    .upsert({
+                        email: activeUserEmail,
+                        inputs: inputs,
+                        plan_data: plan,
+                        updated_at: new Date()
+                    }, { onConflict: 'email' });
+
+                if (error) throw error;
+                console.log("Plan synced to Supabase successfully.");
+            } catch (err) {
+                console.error("Supabase sync error:", err.message);
+            }
+        }
     }
 
     function loadSavedData() {
@@ -295,7 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const inputs = JSON.parse(savedInputs);
                 const race = inputs.race;
-                
+
                 if (raceFormat) raceFormat.value = race.format || 'single';
 
                 if (race.format === 'single') {
@@ -310,7 +360,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (singleDayFields) singleDayFields.classList.add('hidden');
                     if (stagesFields) stagesFields.classList.remove('hidden');
                     updateStagesUI();
-                    
+
                     race.stages.forEach((s, idx) => {
                         const i = idx + 1;
                         const dInput = document.querySelector(`input[name="stage-date-${i}"]`);
@@ -342,22 +392,100 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (planSection) planSection.classList.remove('hidden');
                 }
             } catch (e) {
-                console.error("Error loading saved data:", e);
+                console.error("Error loading local data:", e);
             }
         }
     }
 
+    // New function to handle login/identity
+    async function login(email, autoRetrieve = false) {
+        if (!email || !email.includes('@')) {
+            alert("Please enter a valid email.");
+            return;
+        }
+
+        activeUserEmail = email;
+        localStorage.setItem('activeUserEmail', email);
+
+        // Update UI
+        activeUserDisplay.textContent = email;
+        userBanner.classList.remove('hidden');
+        identitySection.classList.add('hidden');
+
+        if (autoRetrieve) {
+            identityStatus.textContent = "Fetching your plan...";
+            identityStatus.classList.remove('hidden');
+            await loadFromSupabase(email);
+        } else {
+            setupSection.classList.remove('hidden');
+            setupSection.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('activeUserEmail');
+        localStorage.removeItem('runningPlanInputs');
+        localStorage.removeItem('runningPlanData');
+        location.reload();
+    }
+
+    // New function to load from Supabase
+    async function loadFromSupabase(email) {
+        if (!supabase || !email) return;
+
+        try {
+            const { data, error } = await supabase
+                .from('plans')
+                .select('*')
+                .eq('email', email)
+                .maybeSingle();
+
+            if (error) throw error;
+            if (data) {
+                localStorage.setItem('runningPlanInputs', JSON.stringify(data.inputs));
+                localStorage.setItem('runningPlanData', JSON.stringify(data.plan_data));
+
+                // Switch to plan view
+                displayPlan(data.plan_data);
+                setupSection.classList.add('hidden');
+                planSection.classList.remove('hidden');
+                planSection.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                alert("No existing plan found. Let's create one!");
+                setupSection.classList.remove('hidden');
+                setupSection.scrollIntoView({ behavior: 'smooth' });
+            }
+        } catch (err) {
+            console.error("Fetch error:", err.message);
+            alert("Error retrieving plan: " + err.message);
+        } finally {
+            identityStatus.classList.add('hidden');
+        }
+    }
+
     // --- 4. Initialization ---
-    loadSavedData();
+    if (activeUserEmail) {
+        activeUserDisplay.textContent = activeUserEmail;
+        userBanner.classList.remove('hidden');
+        identitySection.classList.add('hidden');
+        loadSavedData();
+    }
+
     if (raceFormat) toggleRequired(raceFormat.value === 'stages');
 
     // --- 5. Event Listeners ---
-    if (heroBtn) {
-        heroBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            setupSection.scrollIntoView({ behavior: 'smooth' });
-        });
+    if (startBtn) {
+        startBtn.addEventListener('click', () => login(identityEmail.value));
     }
+
+    if (retrieveBtn) {
+        retrieveBtn.addEventListener('click', () => login(identityEmail.value, true));
+    }
+
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', logout);
+    }
+
 
     if (raceFormat) {
         raceFormat.addEventListener('change', () => {
@@ -466,9 +594,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (sendEmailBtn) {
         sendEmailBtn.addEventListener('click', async () => {
             const email = userEmailInput.value.trim();
-            
+
             emailStatus.classList.remove('hidden', 'success', 'error');
-            
+
             if (!email) {
                 emailStatus.textContent = 'Error: Please enter an email address.';
                 emailStatus.classList.add('error');
@@ -485,7 +613,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const planData = localStorage.getItem('runningPlanData');
             const inputsData = localStorage.getItem('runningPlanInputs');
-            
+
             if (!planData || !inputsData) {
                 alert("No plan data found to send.");
                 return;
@@ -503,7 +631,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        email: email,
+                        email: activeUserEmail,
                         plan: JSON.parse(planData),
                         inputs: JSON.parse(inputsData)
                     }),
